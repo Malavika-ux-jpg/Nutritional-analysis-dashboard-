@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Food Nutritional Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0f1117;--card:#1a1d2e;--card2:#1e2235;--border:#2a2f4a;--accent:#6c63ff;--accent2:#ff6584;--accent3:#43e97b;--text:#e8eaf6;--muted:#8892b0;--low:#FFD700;--med:#FF8C00;--high:#CC0000;--high-light:#ff4444;--warn-bg:rgba(204,0,0,.12);--radius:14px;--shadow:0 4px 24px rgba(0,0,0,.4)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+header{background:linear-gradient(135deg,#1a1d2e,#12152a);border-bottom:1px solid var(--border);padding:28px 40px 24px;display:flex;align-items:center;gap:18px}
+header .icon{font-size:2.4rem}
+header h1{font-size:1.6rem;font-weight:700;letter-spacing:-.5px}
+header p{color:var(--muted);font-size:.9rem;margin-top:3px}
+.badge{background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:20px;margin-left:10px;vertical-align:middle}
+nav{background:var(--card);border-bottom:1px solid var(--border);padding:0 40px;display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:none;color:var(--muted);padding:14px 20px;cursor:pointer;font-size:.88rem;font-weight:600;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap}
+nav button:hover{color:var(--text)}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:1300px;margin:0 auto;padding:36px 24px 60px}
+.section{display:none}.section.active{display:block}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:32px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent)}
+.stat-card.orange::before{background:var(--med)}.stat-card.red::before{background:var(--high-light)}.stat-card.green::before{background:var(--accent3)}
+.stat-card label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.stat-card .val{font-size:1.9rem;font-weight:800;margin:6px 0 2px}
+.stat-card .sub{font-size:.78rem;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+@media(max-width:780px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.card h2{font-size:1rem;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.card-full{margin-bottom:24px}
+.warn{background:var(--warn-bg);border:1px solid rgba(204,0,0,.35);border-radius:10px;padding:14px 18px;margin-top:16px;font-size:.86rem;line-height:1.6;display:flex;gap:10px;align-items:flex-start}
+.warn .wi{font-size:1.2rem;flex-shrink:0;margin-top:1px}
+.warn.orange{background:rgba(255,140,0,.1);border-color:rgba(255,140,0,.35)}
+.warn.purple{background:rgba(108,99,255,.1);border-color:rgba(108,99,255,.35)}
+.prob-block{display:flex;align-items:center;gap:16px;margin:16px 0 8px}
+.prob-circle{width:88px;height:88px;border-radius:50%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem;border:3px solid}
+.prob-circle.red{border-color:var(--high-light);color:var(--high-light);background:rgba(204,0,0,.1)}
+.prob-circle.orange{border-color:var(--med);color:var(--med);background:rgba(255,140,0,.1)}
+.prob-circle.purple{border-color:var(--accent);color:var(--accent);background:rgba(108,99,255,.1)}
+.prob-circle small{font-size:.62rem;font-weight:600}
+.prob-info h3{font-size:.95rem;font-weight:700;margin-bottom:5px}
+.prob-info p{font-size:.82rem;color:var(--muted)}
+.prog-bar{background:var(--border);border-radius:6px;height:8px;margin:8px 0 4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:6px;transition:width 1s ease}
+.items-list{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.items-list li{background:var(--card2);border-radius:8px;padding:9px 14px;font-size:.82rem;display:flex;justify-content:space-between;align-items:center}
+.items-list li .chip{font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:20px}
+.chip.red{background:rgba(204,0,0,.2);color:#ff6666}.chip.orange{background:rgba(255,140,0,.2);color:#ffaa44}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+thead th{background:var(--card2);color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.7px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:hover{background:rgba(108,99,255,.07)}
+tbody td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--text)}
+tbody td:first-child{font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.search-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.search-row input,.search-row select{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 14px;font-size:.85rem;outline:none}
+.search-row input{flex:1;min-width:180px}
+.search-row input:focus,.search-row select:focus{border-color:var(--accent)}
+.sodium-tag{padding:2px 8px;border-radius:20px;font-size:.73rem;font-weight:700}
+.sodium-tag.low{background:rgba(255,215,0,.15);color:#FFD700}
+.sodium-tag.med{background:rgba(255,140,0,.15);color:#FF8C00}
+.sodium-tag.high{background:rgba(204,0,0,.15);color:#ff4444}
+.chart-box{position:relative;height:320px}.chart-box.tall{height:380px}
+.sec-title{font-size:1.25rem;font-weight:800;margin-bottom:20px;color:var(--text)}
+.sec-title span{color:var(--accent)}
+.disp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.disp-card{background:var(--card2);border-radius:10px;padding:18px;border:1px solid var(--border)}
+.disp-card h3{font-size:.85rem;font-weight:700;margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
+.disp-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:.82rem}
+.disp-row:last-child{border-bottom:none}
+.disp-row .k{color:var(--muted)}.disp-row .v{font-weight:700;color:var(--text)}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);margin-top:40px}
+</style>
+</head>
+<body>
+<header>
+  <div class="icon">🍽️</div>
+  <div>
+    <h1>Food Nutritional Analysis Dashboard <span class="badge">63 Items</span></h1>
+    <p>Mathematical &amp; Statistical Analysis · Probability · Health Risk Indicators</p>
+  </div>
+</header>
+<nav>
+  <button class="active" onclick="showTab('overview',this)">📊 Overview</button>
+  <button onclick="showTab('sodium',this)">🧂 Sodium Analysis</button>
+  <button onclick="showTab('sugar',this)">🍬 Sugar Analysis</button>
+  <button onclick="showTab('combined',this)">⚠️ Combined Risk</button>
+  <button onclick="showTab('stats',this)">📐 Statistics</button>
+  <button onclick="showTab('data',this)">🗂️ Data Table</button>
+</nav>
+<main>
+
+<!-- OVERVIEW -->
+<div id="overview" class="section active">
+  <p class="sec-title">Dataset <span>Overview</span></p>
+  <div class="stat-row">
+    <div class="stat-card"><label>Total Food Items</label><div class="val">63</div><div class="sub">All categories</div></div>
+    <div class="stat-card red"><label>High Sodium Items</label><div class="val" style="color:var(--high-light)">3</div><div class="sub">&gt;2300 mg · P=4.76%</div></div>
+    <div class="stat-card orange"><label>High Sugar Items</label><div class="val" style="color:var(--med)">15</div><div class="sub">&gt;30g · P=23.81%</div></div>
+    <div class="stat-card green"><label>Sodium Range</label><div class="val" style="color:var(--accent3)">8400</div><div class="sub">mg (0–8400)</div></div>
+    <div class="stat-card"><label>Mean Sodium</label><div class="val">656</div><div class="sub">mg per 100g</div></div>
+    <div class="stat-card orange"><label>Mean Sugar</label><div class="val" style="color:var(--med)">18.7</div><div class="sub">g per 100g</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>🥧 Sodium Level Distribution</h2><div class="chart-box"><canvas id="sodiumPie"></canvas></div></div>
+    <div class="card"><h2>🥧 Sugar Level Distribution</h2><div class="chart-box"><canvas id="sugarPie"></canvas></div></div>
+  </div>
+  <div class="card card-full"><h2>📈 Nutrient Levels Across All Items</h2><div class="chart-box tall"><canvas id="barOverview"></canvas></div></div>
+</div>
+
+<!-- SODIUM -->
+<div id="sodium" class="section">
+  <p class="sec-title">🧂 Sodium <span>Analysis</span></p>
+  <div class="stat-row">
+    <div class="stat-card"><label>Min Sodium</label><div class="val">0 mg</div><div class="sub">Diet Coke / Pepsi</div></div>
+    <div class="stat-card orange"><label>Max Sodium</label><div class="val" style="color:var(--med)">8400 mg</div><div class="sub">Veg Mayonnaise</div></div>
+    <div class="stat-card green"><label>Range</label><div class="val" style="color:var(--accent3)">8400 mg</div><div class="sub">Max − Min</div></div>
+    <div class="stat-card"><label>Median</label><div class="val">209 mg</div><div class="sub">50th percentile</div></div>
+    <div class="stat-card red"><label>Std Deviation</label><div class="val" style="color:var(--high-light)">1398.5</div><div class="sub">High spread</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>🎯 Probability — High Sodium (&gt;2300 mg)</h2>
+      <div class="prob-block">
+        <div class="prob-circle red">4.76%<small>Empirical</small></div>
+        <div class="prob-info"><h3>3 out of 63 items</h3><p>P(Sodium &gt; 2300) = <strong>0.0476</strong></p><p style="margin-top:4px">Normal dist P = 0.2157</p></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:4.76%;background:var(--high-light)"></div></div>
+      <ul class="items-list">
+        <li>Veg Mayonnaise <span class="chip red">8400 mg</span></li>
+        <li>Soy Sauce <span class="chip red">5600 mg</span></li>
+        <li>Knorr Sweet Corn Soup <span class="chip red">4867 mg</span></li>
+      </ul>
+      <div class="warn"><span class="wi">⚠️</span><span><strong>Health Warning:</strong> High intake of sodium can lead to <strong>cardiovascular strain, kidney damage and kidney stones</strong>.</span></div>
+    </div>
+    <div class="card">
+      <h2>🥧 Sodium Categories</h2>
+      <div class="chart-box"><canvas id="sodiumPie2"></canvas></div>
+      <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;font-size:.8rem;">
+        <span style="color:var(--low)">● Low (≤600 mg)</span>
+        <span style="color:var(--med)">● Medium (601–2300 mg)</span>
+        <span style="color:var(--high-light)">● High (&gt;2300 mg)</span>
+      </div>
+    </div>
+  </div>
+  <div class="card card-full"><h2>📊 Sodium Levels — All Items (sorted)</h2><div class="chart-box tall"><canvas id="sodiumBar"></canvas></div></div>
+</div>
+
+<!-- SUGAR -->
+<div id="sugar" class="section">
+  <p class="sec-title">🍬 Sugar <span>Analysis</span></p>
+  <div class="stat-row">
+    <div class="stat-card"><label>Min Sugar</label><div class="val">0 g</div><div class="sub">Multiple items</div></div>
+    <div class="stat-card orange"><label>Max Sugar</label><div class="val" style="color:var(--med)">94.6 g</div><div class="sub">Tang Mayo</div></div>
+    <div class="stat-card green"><label>Range</label><div class="val" style="color:var(--accent3)">94.6 g</div><div class="sub">Max − Min</div></div>
+    <div class="stat-card"><label>Median</label><div class="val">13.7 g</div><div class="sub">50th percentile</div></div>
+    <div class="stat-card orange"><label>Std Deviation</label><div class="val" style="color:var(--med)">19.23</div><div class="sub">Moderate spread</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>🎯 Probability — High Sugar (&gt;30 g)</h2>
+      <div class="prob-block">
+        <div class="prob-circle orange">23.81%<small>Empirical</small></div>
+        <div class="prob-info"><h3>15 out of 63 items</h3><p>P(Sugar &gt; 30) = <strong>0.2381</strong></p><p style="margin-top:4px">Normal dist P = 0.2886</p></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:23.81%;background:var(--med)"></div></div>
+      <ul class="items-list" id="highSugarList"></ul>
+      <div class="warn orange"><span class="wi">⚠️</span><span><strong>Health Warning:</strong> High intake of sugar can lead to <strong>obesity and type 2 diabetes</strong>.</span></div>
+    </div>
+    <div class="card">
+      <h2>🥧 Sugar Categories</h2>
+      <div class="chart-box"><canvas id="sugarPie2"></canvas></div>
+      <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;font-size:.8rem;">
+        <span style="color:var(--low)">● Low (≤10 g)</span>
+        <span style="color:var(--med)">● Medium (11–30 g)</span>
+        <span style="color:var(--high-light)">● High (&gt;30 g)</span>
+      </div>
+    </div>
+  </div>
+  <div class="card card-full"><h2>📊 Sugar Levels — All Items (sorted)</h2><div class="chart-box tall"><canvas id="sugarBar"></canvas></div></div>
+</div>
+
+<!-- COMBINED -->
+<div id="combined" class="section">
+  <p class="sec-title">⚠️ Combined <span>Risk Analysis</span></p>
+  <div class="stat-row">
+    <div class="stat-card red"><label>P(Both High)</label><div class="val" style="color:var(--high-light)">0.00%</div><div class="sub">Na&gt;2300 AND Sugar&gt;30</div></div>
+    <div class="stat-card"><label>Pearson r</label><div class="val">-0.036</div><div class="sub">Sodium vs Sugar</div></div>
+    <div class="stat-card orange"><label>P(High Na | High Sugar)</label><div class="val" style="color:var(--med)">0.00%</div><div class="sub">Conditional probability</div></div>
+    <div class="stat-card green"><label>Items at Risk</label><div class="val" style="color:var(--accent3)">0</div><div class="sub">Both thresholds exceeded</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>🔴 Combined Risk Probability</h2>
+      <div class="prob-block">
+        <div class="prob-circle purple">0.00%<small>P(Both)</small></div>
+        <div class="prob-info"><h3>0 out of 63 items</h3><p>No food item simultaneously exceeds both the sodium threshold (&gt;2300 mg) and sugar threshold (&gt;30 g).</p></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:0%;background:var(--accent)"></div></div>
+      <div class="warn purple"><span class="wi">💔</span><span><strong>Health Warning:</strong> Food items with high amounts of both sodium and sugar can cause <strong>heart diseases and stroke</strong>.</span></div>
+    </div>
+    <div class="card"><h2>📊 Risk Distribution</h2><div class="chart-box"><canvas id="riskPie"></canvas></div></div>
+  </div>
+  <div class="card card-full"><h2>🔵 Sodium vs Sugar Scatter Plot</h2><div class="chart-box tall"><canvas id="scatter"></canvas></div></div>
+</div>
+
+<!-- STATISTICS -->
+<div id="stats" class="section">
+  <p class="sec-title">📐 Measures of Central Tendency &amp; <span>Dispersion</span></p>
+  <div class="disp-grid" id="dispGrid"></div>
+  <br>
+  <div class="card card-full">
+    <h2>📊 Statistical Summary — All Numeric Columns</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>Metric</th><th class="num">Sodium (mg)</th><th class="num">Transfat (g)</th><th class="num">Added Sugar (g)</th><th class="num">Carbohydrate (g)</th></tr></thead><tbody id="statsTbody"></tbody></table></div>
+  </div>
+</div>
+
+<!-- DATA TABLE -->
+<div id="data" class="section">
+  <p class="sec-title">🗂️ Full <span>Dataset</span></p>
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="🔍 Search food item…" oninput="filterTable()">
+    <select id="filterSodium" onchange="filterTable()"><option value="">All Sodium Levels</option><option value="low">Low (≤600 mg)</option><option value="med">Medium (601–2300 mg)</option><option value="high">High (&gt;2300 mg)</option></select>
+    <select id="filterSugar" onchange="filterTable()"><option value="">All Sugar Levels</option><option value="low">Low (≤10 g)</option><option value="med">Medium (11–30 g)</option><option value="high">High (&gt;30 g)</option></select>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Item Name</th><th class="num">Sodium (mg)</th><th class="num">Transfat (g)</th><th class="num">Sugar (g)</th><th class="num">Carbs (g)</th><th>Na Level</th><th>Sugar Level</th></tr></thead><tbody id="dataBody"></tbody></table></div>
+    <p id="rowCount" style="font-size:.78rem;color:var(--muted);margin-top:12px;text-align:right"></p>
+  </div>
+</div>
+
+</main>
+<footer>Food Nutritional Analysis Dashboard · 63 Food Items · Statistical &amp; Probabilistic Analysis</footer>
+
+<script>
+const DATA=[{"Item name":"Sugar free marie","Sodium level (mg)":151.2,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":77.98},{"Item name":"Marie light","Sodium level (mg)":308.8,"Transfat present (g)":0.05,"Added sugars present (g)":22.0,"Carbohydrate levels (g)":75.8},{"Item name":"Jackfruit pudding cake","Sodium level (mg)":23.02,"Transfat present (g)":0.01,"Added sugars present (g)":24.17,"Carbohydrate levels (g)":38.63},{"Item name":"Unibic fruit and nut","Sodium level (mg)":209.0,"Transfat present (g)":0.0,"Added sugars present (g)":20.5,"Carbohydrate levels (g)":63.0},{"Item name":"Moonfils will strawberry cream","Sodium level (mg)":250.8,"Transfat present (g)":0.1,"Added sugars present (g)":19.1,"Carbohydrate levels (g)":54.8},{"Item name":"Oreo","Sodium level (mg)":420.0,"Transfat present (g)":0.1,"Added sugars present (g)":36.0,"Carbohydrate levels (g)":71.2},{"Item name":"Elite cookies with chocochips","Sodium level (mg)":117.25,"Transfat present (g)":0.005,"Added sugars present (g)":20.44,"Carbohydrate levels (g)":51.02},{"Item name":"Winkies pineapple cake sliced","Sodium level (mg)":205.9,"Transfat present (g)":0.1,"Added sugars present (g)":28.5,"Carbohydrate levels (g)":35.1},{"Item name":"Hide and seek","Sodium level (mg)":120.0,"Transfat present (g)":0.0,"Added sugars present (g)":32.3,"Carbohydrate levels (g)":74.2},{"Item name":"Dark Fantasy","Sodium level (mg)":181.5,"Transfat present (g)":0.1,"Added sugars present (g)":33.9,"Carbohydrate levels (g)":61.7},{"Item name":"Good day pista badam cookies","Sodium level (mg)":226.0,"Transfat present (g)":0.0,"Added sugars present (g)":20.7,"Carbohydrate levels (g)":67.0},{"Item name":"Mellomelt rusk","Sodium level (mg)":222.0,"Transfat present (g)":1.1,"Added sugars present (g)":21.7,"Carbohydrate levels (g)":80.7},{"Item name":"Bourbon","Sodium level (mg)":100.0,"Transfat present (g)":0.0,"Added sugars present (g)":40.6,"Carbohydrate levels (g)":75.6},{"Item name":"Americano wafer crunchy","Sodium level (mg)":194.0,"Transfat present (g)":0.0,"Added sugars present (g)":34.0,"Carbohydrate levels (g)":64.4},{"Item name":"Milkybar","Sodium level (mg)":117.1,"Transfat present (g)":0.9,"Added sugars present (g)":33.9,"Carbohydrate levels (g)":50.1},{"Item name":"Fuse","Sodium level (mg)":236.0,"Transfat present (g)":0.1,"Added sugars present (g)":35.3,"Carbohydrate levels (g)":54.4},{"Item name":"Kitkat","Sodium level (mg)":97.4,"Transfat present (g)":0.64,"Added sugars present (g)":28.9,"Carbohydrate levels (g)":47.4},{"Item name":"Perk","Sodium level (mg)":103.0,"Transfat present (g)":0.2,"Added sugars present (g)":43.0,"Carbohydrate levels (g)":67.6},{"Item name":"Kissan mixed fruit jam","Sodium level (mg)":51.0,"Transfat present (g)":0.0,"Added sugars present (g)":62.6,"Carbohydrate levels (g)":70.5},{"Item name":"Makhana","Sodium level (mg)":125.0,"Transfat present (g)":0.0,"Added sugars present (g)":1.0,"Carbohydrate levels (g)":20.0},{"Item name":"Tang mayo","Sodium level (mg)":76.0,"Transfat present (g)":0.0,"Added sugars present (g)":94.6,"Carbohydrate levels (g)":96.7},{"Item name":"Lion dates","Sodium level (mg)":1.2,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":19.8},{"Item name":"Horlicks","Sodium level (mg)":400.0,"Transfat present (g)":0.1,"Added sugars present (g)":13.5,"Carbohydrate levels (g)":79.0},{"Item name":"Greenchilly sauce","Sodium level (mg)":2160.0,"Transfat present (g)":0.0,"Added sugars present (g)":8.8,"Carbohydrate levels (g)":15.4},{"Item name":"Soy sauce","Sodium level (mg)":5600.0,"Transfat present (g)":0.0,"Added sugars present (g)":26.5,"Carbohydrate levels (g)":43.6},{"Item name":"Red chilly sauce","Sodium level (mg)":1104.0,"Transfat present (g)":0.0,"Added sugars present (g)":20.0,"Carbohydrate levels (g)":27.4},{"Item name":"Gulab jamun","Sodium level (mg)":90.0,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":60.0},{"Item name":"Peanut butter","Sodium level (mg)":314.0,"Transfat present (g)":0.02,"Added sugars present (g)":7.9,"Carbohydrate levels (g)":21.6},{"Item name":"Biscoff","Sodium level (mg)":369.0,"Transfat present (g)":0.2,"Added sugars present (g)":36.0,"Carbohydrate levels (g)":73.0},{"Item name":"Sweet bread","Sodium level (mg)":0.0,"Transfat present (g)":0.0,"Added sugars present (g)":12.5,"Carbohydrate levels (g)":58.0},{"Item name":"Lays classic salted","Sodium level (mg)":500.0,"Transfat present (g)":0.1,"Added sugars present (g)":0.6,"Carbohydrate levels (g)":52.6},{"Item name":"Haldiram Bhujia sev","Sodium level (mg)":788.0,"Transfat present (g)":0.1,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":37.36},{"Item name":"Bingo tedhe medhe moong dal","Sodium level (mg)":402.2,"Transfat present (g)":0.1,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":52.7},{"Item name":"Tata soulful ragi bite","Sodium level (mg)":160.0,"Transfat present (g)":0.0,"Added sugars present (g)":19.9,"Carbohydrate levels (g)":84.0},{"Item name":"Haldiram salted peanuts","Sodium level (mg)":425.0,"Transfat present (g)":0.1,"Added sugars present (g)":0.9,"Carbohydrate levels (g)":21.85},{"Item name":"Bingo original himalayan pink salt","Sodium level (mg)":632.5,"Transfat present (g)":0.11,"Added sugars present (g)":0.8,"Carbohydrate levels (g)":54.2},{"Item name":"Haldiram soya stick","Sodium level (mg)":629.0,"Transfat present (g)":0.1,"Added sugars present (g)":1.86,"Carbohydrate levels (g)":45.0},{"Item name":"Horlicks biscuit","Sodium level (mg)":0.45,"Transfat present (g)":0.0,"Added sugars present (g)":27.0,"Carbohydrate levels (g)":77.0},{"Item name":"Britannia milk bikis","Sodium level (mg)":332.0,"Transfat present (g)":0.0,"Added sugars present (g)":72.8,"Carbohydrate levels (g)":72.8},{"Item name":"Yippee noodles magic masala","Sodium level (mg)":1182.2,"Transfat present (g)":0.1,"Added sugars present (g)":3.1,"Carbohydrate levels (g)":64.5},{"Item name":"Maggi chilly chow cuppa noodles","Sodium level (mg)":988.8,"Transfat present (g)":0.18,"Added sugars present (g)":2.5,"Carbohydrate levels (g)":53.1},{"Item name":"Knorr korean ramen","Sodium level (mg)":1944.0,"Transfat present (g)":0.1,"Added sugars present (g)":3.7,"Carbohydrate levels (g)":65.8},{"Item name":"Sprite lemon-lime challenge","Sodium level (mg)":14.0,"Transfat present (g)":0.0,"Added sugars present (g)":9.8,"Carbohydrate levels (g)":10.0},{"Item name":"Thumbs up","Sodium level (mg)":22.0,"Transfat present (g)":0.0,"Added sugars present (g)":9.5,"Carbohydrate levels (g)":9.7},{"Item name":"Soan papdi","Sodium level (mg)":11.0,"Transfat present (g)":0.0,"Added sugars present (g)":50.0,"Carbohydrate levels (g)":68.3},{"Item name":"Boost","Sodium level (mg)":450.0,"Transfat present (g)":0.1,"Added sugars present (g)":35.0,"Carbohydrate levels (g)":80.0},{"Item name":"Nestle everyday dairy whitener","Sodium level (mg)":385.0,"Transfat present (g)":0.0,"Added sugars present (g)":40.9,"Carbohydrate levels (g)":55.7},{"Item name":"Saffola rolled oats","Sodium level (mg)":5.0,"Transfat present (g)":0.0,"Added sugars present (g)":0.5,"Carbohydrate levels (g)":66.8},{"Item name":"Hellmann's real mayo","Sodium level (mg)":727.0,"Transfat present (g)":0.5,"Added sugars present (g)":4.0,"Carbohydrate levels (g)":6.9},{"Item name":"Knorr sweet corn vegetable soup","Sodium level (mg)":4867.0,"Transfat present (g)":0.02,"Added sugars present (g)":23.9,"Carbohydrate levels (g)":70.6},{"Item name":"Ching's green chilli sauce","Sodium level (mg)":1803.0,"Transfat present (g)":0.0,"Added sugars present (g)":6.6,"Carbohydrate levels (g)":10.4},{"Item name":"Diet coke","Sodium level (mg)":8.3,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":0.0},{"Item name":"Milkymist blueberry fruit yoghurt","Sodium level (mg)":21.0,"Transfat present (g)":0.05,"Added sugars present (g)":15.3,"Carbohydrate levels (g)":15.3},{"Item name":"Milkymist table butter salted","Sodium level (mg)":756.0,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":214.0},{"Item name":"Coca cola","Sodium level (mg)":8.5,"Transfat present (g)":0.0,"Added sugars present (g)":10.6,"Carbohydrate levels (g)":10.9},{"Item name":"Fanta","Sodium level (mg)":22.3,"Transfat present (g)":0.0,"Added sugars present (g)":13.7,"Carbohydrate levels (g)":14.0},{"Item name":"Milkymist tofu","Sodium level (mg)":50.0,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":6.9},{"Item name":"Milkymist cheese slices","Sodium level (mg)":1512.0,"Transfat present (g)":0.5,"Added sugars present (g)":4.0,"Carbohydrate levels (g)":4.0},{"Item name":"Pepsi","Sodium level (mg)":6.0,"Transfat present (g)":0.0,"Added sugars present (g)":0.0,"Carbohydrate levels (g)":0.0},{"Item name":"Mirinda","Sodium level (mg)":7.0,"Transfat present (g)":0.0,"Added sugars present (g)":6.8,"Carbohydrate levels (g)":6.9},{"Item name":"Milkymist choco milkshake","Sodium level (mg)":50.0,"Transfat present (g)":0.1,"Added sugars present (g)":19.2,"Carbohydrate levels (g)":19.2},{"Item name":"Lays spanish tomato tango","Sodium level (mg)":659.0,"Transfat present (g)":0.1,"Added sugars present (g)":5.6,"Carbohydrate levels (g)":53.1},{"Item name":"Veg Mayonaise","Sodium level (mg)":8400.0,"Transfat present (g)":0.0,"Added sugars present (g)":8.25,"Carbohydrate levels (g)":14.52}];
+
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length}
+function median(a){const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function stddev(a){const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)}
+function variance(a){const m=mean(a);return a.reduce((s,v)=>s+(v-m)**2,0)/a.length}
+function mode(a){const f={};a.forEach(v=>{const k=Math.round(v*10)/10;f[k]=(f[k]||0)+1});let mf=0,mv=a[0];for(const[k,c]of Object.entries(f)){if(c>mf){mf=c;mv=parseFloat(k)}}return mv}
+function q1(a){return [...a].sort((x,y)=>x-y)[Math.floor(a.length*0.25)]}
+function q3(a){return [...a].sort((x,y)=>x-y)[Math.floor(a.length*0.75)]}
+function skew(a){const m=mean(a),s=stddev(a);return a.reduce((t,v)=>t+((v-m)/s)**3,0)/a.length}
+function kurt(a){const m=mean(a),s=stddev(a);return a.reduce((t,v)=>t+((v-m)/s)**4,0)/a.length-3}
+
+const sodium=DATA.map(d=>d["Sodium level (mg)"]);
+const sugar=DATA.map(d=>d["Added sugars present (g)"]);
+const transfat=DATA.map(d=>d["Transfat present (g)"]);
+const carbs=DATA.map(d=>d["Carbohydrate levels (g)"]);
+
+const sLow=DATA.filter(d=>d["Sodium level (mg)"]<=600).length;
+const sMed=DATA.filter(d=>d["Sodium level (mg)"]>600&&d["Sodium level (mg)"]<=2300).length;
+const sHigh=DATA.filter(d=>d["Sodium level (mg)"]>2300).length;
+const sgLow=DATA.filter(d=>d["Added sugars present (g)"]<=10).length;
+const sgMed=DATA.filter(d=>d["Added sugars present (g)"]>10&&d["Added sugars present (g)"]<=30).length;
+const sgHigh=DATA.filter(d=>d["Added sugars present (g)"]>30).length;
+
+function makePie(id,counts,labels,colors,cutout){
+  return new Chart(document.getElementById(id),{type:'doughnut',data:{labels,datasets:[{data:counts,backgroundColor:colors,borderColor:'#0f1117',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:cutout||'0%',plugins:{legend:{position:'bottom',labels:{color:'#8892b0',font:{size:11},padding:14}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} items (${(ctx.raw/63*100).toFixed(1)}%)`}}}}});
+}
+
+window.addEventListener('load',()=>{
+  const pc=['#FFD700','#FF8C00','#CC0000'];
+  const sl=['Low (≤600 mg)','Medium (601–2300 mg)','High (>2300 mg)'];
+  const sgl=['Low (≤10 g)','Medium (11–30 g)','High (>30 g)'];
+  makePie('sodiumPie',[sLow,sMed,sHigh],sl,pc,'35%');
+  makePie('sugarPie',[sgLow,sgMed,sgHigh],sgl,pc,'35%');
+  makePie('sodiumPie2',[sLow,sMed,sHigh],sl,pc,'40%');
+  makePie('sugarPie2',[sgLow,sgMed,sgHigh],sgl,pc,'40%');
+  makePie('riskPie',[45,15,3,0],['Neither','High Sugar Only','High Sodium Only','Both High'],['#3a3f5c','#FF8C00','#CC0000','#6c63ff'],'35%');
+
+  const sorted=[...DATA].sort((a,b)=>b["Sodium level (mg)"]-a["Sodium level (mg)"]);
+  new Chart(document.getElementById('barOverview'),{type:'bar',data:{labels:sorted.map(d=>d["Item name"].length>16?d["Item name"].slice(0,14)+'…':d["Item name"]),datasets:[{label:'Sodium (mg)',data:sorted.map(d=>d["Sodium level (mg)"]),backgroundColor:'rgba(108,99,255,0.7)',yAxisID:'y'},{label:'Sugar (g)',data:sorted.map(d=>d["Added sugars present (g)"]),backgroundColor:'rgba(255,140,0,0.7)',yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8892b0'}}},scales:{x:{ticks:{color:'#8892b0',font:{size:9},maxRotation:70},grid:{color:'#2a2f4a'}},y:{ticks:{color:'#8892b0'},grid:{color:'#2a2f4a'},title:{display:true,text:'Sodium (mg)',color:'#6c63ff'}},y1:{position:'right',ticks:{color:'#8892b0'},grid:{display:false},title:{display:true,text:'Sugar (g)',color:'#FF8C00'}}}}});
+
+  const ss=[...DATA].sort((a,b)=>b["Sodium level (mg)"]-a["Sodium level (mg)"]);
+  new Chart(document.getElementById('sodiumBar'),{type:'bar',data:{labels:ss.map(d=>d["Item name"].length>14?d["Item name"].slice(0,12)+'…':d["Item name"]),datasets:[{label:'Sodium (mg)',data:ss.map(d=>d["Sodium level (mg)"]),backgroundColor:ss.map(d=>d["Sodium level (mg)"]>2300?'rgba(204,0,0,0.85)':d["Sodium level (mg)"]>600?'rgba(255,140,0,0.75)':'rgba(255,215,0,0.75)'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892b0',font:{size:8.5},maxRotation:75},grid:{color:'#2a2f4a'}},y:{ticks:{color:'#8892b0'},grid:{color:'#2a2f4a'},title:{display:true,text:'Sodium (mg)',color:'#8892b0'}}}}});
+
+  const sgs=[...DATA].sort((a,b)=>b["Added sugars present (g)"]-a["Added sugars present (g)"]);
+  new Chart(document.getElementById('sugarBar'),{type:'bar',data:{labels:sgs.map(d=>d["Item name"].length>14?d["Item name"].slice(0,12)+'…':d["Item name"]),datasets:[{label:'Sugar (g)',data:sgs.map(d=>d["Added sugars present (g)"]),backgroundColor:sgs.map(d=>d["Added sugars present (g)"]>30?'rgba(204,0,0,0.85)':d["Added sugars present (g)"]>10?'rgba(255,140,0,0.75)':'rgba(255,215,0,0.75)'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892b0',font:{size:8.5},maxRotation:75},grid:{color:'#2a2f4a'}},y:{ticks:{color:'#8892b0'},grid:{color:'#2a2f4a'},title:{display:true,text:'Sugar (g)',color:'#8892b0'}}}}});
+
+  new Chart(document.getElementById('scatter'),{type:'scatter',data:{datasets:[{label:'Food Items',data:DATA.map(d=>({x:d["Sodium level (mg)"],y:d["Added sugars present (g)"],label:d["Item name"]})),backgroundColor:DATA.map(d=>d["Sodium level (mg)"]>2300?'rgba(204,0,0,0.85)':d["Added sugars present (g)"]>30?'rgba(255,140,0,0.85)':'rgba(108,99,255,0.55)'),pointRadius:6,pointHoverRadius:9}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.raw.label} — Na:${ctx.raw.x}mg | Sugar:${ctx.raw.y}g`}}},scales:{x:{ticks:{color:'#8892b0'},grid:{color:'#2a2f4a'},title:{display:true,text:'Sodium (mg)',color:'#8892b0'}},y:{ticks:{color:'#8892b0'},grid:{color:'#2a2f4a'},title:{display:true,text:'Added Sugar (g)',color:'#8892b0'}}}}});
+
+  const hsl=document.getElementById('highSugarList');
+  DATA.filter(d=>d["Added sugars present (g)"]>30).sort((a,b)=>b["Added sugars present (g)"]-a["Added sugars present (g)"]).forEach(d=>{const li=document.createElement('li');li.innerHTML=`<span>${d["Item name"]}</span><span class="chip orange">${d["Added sugars present (g)"].toFixed(1)} g</span>`;hsl.appendChild(li);});
+
+  const metrics=[
+    {k:'Mean',fn:a=>mean(a).toFixed(3)},{k:'Median',fn:a=>median(a).toFixed(3)},{k:'Mode',fn:a=>mode(a).toFixed(3)},
+    {k:'Std Deviation',fn:a=>stddev(a).toFixed(3)},{k:'Variance',fn:a=>variance(a).toFixed(3)},
+    {k:'Range',fn:a=>(Math.max(...a)-Math.min(...a)).toFixed(3)},{k:'Min',fn:a=>Math.min(...a).toFixed(3)},{k:'Max',fn:a=>Math.max(...a).toFixed(3)},
+    {k:'Q1',fn:a=>q1(a).toFixed(3)},{k:'Q3',fn:a=>q3(a).toFixed(3)},{k:'IQR',fn:a=>(q3(a)-q1(a)).toFixed(3)},
+    {k:'Coeff Var (%)',fn:a=>((stddev(a)/mean(a))*100).toFixed(2)},{k:'Skewness',fn:a=>skew(a).toFixed(4)},{k:'Kurtosis',fn:a=>kurt(a).toFixed(4)},
+  ];
+  const tb=document.getElementById('statsTbody');
+  metrics.forEach(m=>{const tr=document.createElement('tr');tr.innerHTML=`<td><strong>${m.k}</strong></td>`+[sodium,transfat,sugar,carbs].map(a=>`<td class="num">${m.fn(a)}</td>`).join('');tb.appendChild(tr);});
+
+  const dg=document.getElementById('dispGrid');
+  [{name:'Sodium (mg)',data:sodium,color:'#6c63ff'},{name:'Transfat (g)',data:transfat,color:'#ff6584'},{name:'Sugar (g)',data:sugar,color:'#FF8C00'},{name:'Carbs (g)',data:carbs,color:'#43e97b'}].forEach(col=>{
+    const a=col.data,card=document.createElement('div');card.className='disp-card';
+    const rows=[['Mean',mean(a).toFixed(3)],['Median',median(a).toFixed(3)],['Mode',mode(a).toFixed(3)],['Std Dev',stddev(a).toFixed(3)],['Variance',variance(a).toFixed(3)],['Range',(Math.max(...a)-Math.min(...a)).toFixed(3)],['Q1',q1(a).toFixed(3)],['Q3',q3(a).toFixed(3)],['IQR',(q3(a)-q1(a)).toFixed(3)],['Skewness',skew(a).toFixed(4)],['Kurtosis',kurt(a).toFixed(4)]];
+    card.innerHTML=`<h3 style="color:${col.color}">${col.name}</h3>`+rows.map(([k,v])=>`<div class="disp-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+    dg.appendChild(card);
+  });
+  buildTable(DATA);
+});
+
+function sodiumCat(v){return v<=600?'low':v<=2300?'med':'high'}
+function sugarCat(v){return v<=10?'low':v<=30?'med':'high'}
+function catLabel(c){return c==='low'?'Low':c==='med'?'Medium':'High'}
+
+function buildTable(rows){
+  const tb=document.getElementById('dataBody');tb.innerHTML='';
+  rows.forEach((d,i)=>{
+    const sc=sodiumCat(d["Sodium level (mg)"]),sgc=sugarCat(d["Added sugars present (g)"]);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${i+1}</td><td>${d["Item name"]}</td><td class="num">${d["Sodium level (mg)"].toFixed(1)}</td><td class="num">${d["Transfat present (g)"].toFixed(3)}</td><td class="num">${d["Added sugars present (g)"].toFixed(1)}</td><td class="num">${d["Carbohydrate levels (g)"].toFixed(2)}</td><td><span class="sodium-tag ${sc}">${catLabel(sc)}</span></td><td><span class="sodium-tag ${sgc}">${catLabel(sgc)}</span></td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('rowCount').textContent=`Showing ${rows.length} of 63 items`;
+}
+
+function filterTable(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const fs=document.getElementById('filterSodium').value;
+  const fsg=document.getElementById('filterSugar').value;
+  buildTable(DATA.filter(d=>(!q||d["Item name"].toLowerCase().includes(q))&&(!fs||sodiumCat(d["Sodium level (mg)"])===fs)&&(!fsg||sugarCat(d["Added sugars present (g)"])===fsg)));
+}
+
+function showTab(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
